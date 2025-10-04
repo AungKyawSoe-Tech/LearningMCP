@@ -1,0 +1,68 @@
+name: Build and Run
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install build tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake libcurl4-openssl-dev
+
+      - name: Configure CMake
+        run: |
+          mkdir -p build
+          cd build
+          cmake .. -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: |
+          cd build
+          make -j$(nproc)
+
+      # 6. Build & run checklist
+      - name: Run built binary and perform a quick sanity check
+        run: |
+          # Start the server in the background
+          ./build/<executable_name> &
+          SERVER_PID=$!
+          echo "Server started with PID $SERVER_PID"
+
+          # Give the server a moment to bind to its port
+          sleep 5
+
+          # Optional: hit the /llm endpoint to confirm it responds
+          # Adjust the URL/port if your server uses a different one
+          curl -s -X POST http://localhost:8080/llm \
+            -H "Content-Type: application/json" \
+            -d '{"prompt":"Hello"}' || echo "curl failed"
+
+          # Stop the server
+          kill $SERVER_PID
+          echo "Server stopped"
+
+      - name: Run tests (if any)
+        run: |
+          cd build
+          ctest --output-on-failure
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'   # or whatever you need
+
+      - name: npm install
+        run: npm ci   # or npm install
+
+      - name: npm run compile
+        run: npm run compile

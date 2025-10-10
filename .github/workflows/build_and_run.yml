@@ -14,10 +14,15 @@ jobs:
       - name: Checkout source
         uses: actions/checkout@v4
 
-      - name: Install build tools
+      - name: Install build tools and dependencies
         run: |
           sudo apt-get update
-          sudo apt-get install -y build-essential cmake libcurl4-openssl-dev
+          sudo apt-get install -y build-essential cmake libcurl4-openssl-dev wget python3 python3-pip docker-compose docker.io
+
+      - name: Fetch cpp-httplib header
+        run: |
+          mkdir -p src
+          wget -q https://raw.githubusercontent.com/yhirose/cpp-httplib/master/httplib.h -O src/httplib.h || true
 
       - name: Configure CMake
         run: |
@@ -31,25 +36,14 @@ jobs:
           make -j$(nproc)
 
       # 6. Build & run checklist
-      - name: Run built binary and perform a quick sanity check
+      - name: Make test scripts executable
         run: |
-          # Start the server in the background
-          ./build/<executable_name> &
-          SERVER_PID=$!
-          echo "Server started with PID $SERVER_PID"
+          chmod +x tests/e2e_docker_test.sh || true
+          chmod +x rag_server/run.sh || true
 
-          # Give the server a moment to bind to its port
-          sleep 5
-
-          # Optional: hit the /llm endpoint to confirm it responds
-          # Adjust the URL/port if your server uses a different one
-          curl -s -X POST http://localhost:8080/llm \
-            -H "Content-Type: application/json" \
-            -d '{"prompt":"Hello"}' || echo "curl failed"
-
-          # Stop the server
-          kill $SERVER_PID
-          echo "Server stopped"
+      - name: Run E2E Docker-based test
+        run: |
+          ./tests/e2e_docker_test.sh ./build/mcp_server
 
       - name: Run tests (if any)
         run: |

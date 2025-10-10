@@ -1,5 +1,6 @@
 {
   "tcp_port": 5000,
   "http_port": 8080,
-  "coap_port": 5683
+  "coap_port": 5683,
+  "rag_endpoint": "http://localhost:9000/rag"
 }

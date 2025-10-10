@@ -1,0 +1,13 @@
+version: "3.8"
+services:
+  rag_server:
+    build:
+      context: ../rag_server
+    image: mcp-rag-test:latest
+    ports:
+      - "9000:9000"
+    healthcheck:
+      test: ["CMD-SHELL", "curl -f http://localhost:9000/rag -d '{\"question\":\"ping\"}' -H 'Content-Type: application/json' || exit 1"]
+      interval: 5s
+      timeout: 3s
+      retries: 5

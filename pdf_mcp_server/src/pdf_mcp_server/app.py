@@ -210,5 +210,11 @@ async def upload_pdf_text_only(file: UploadFile = File(...)):
         raise HTTPException(status_code=500, detail=f"Error processing PDF: {str(e)}")
 
 
+def main():
+    """Main entry point for the PDF MCP Server"""
+    uvicorn.run("pdf_mcp_server.app:app", host="0.0.0.0", port=9001, log_level="info", reload=False)
+
+
 if __name__ == "__main__":
-    uvicorn.run("app:app", host="0.0.0.0", port=9001, log_level="info", reload=True)
+    main()
+

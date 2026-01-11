@@ -10,6 +10,7 @@ ENV/
 *.egg-info/
 dist/
 build/
+.eggs/
 
 # IDE
 .vscode/
@@ -29,6 +30,9 @@ Thumbs.db
 !PROJECT_SUMMARY.md
 !DEPLOYMENT.md
 !GIT_CHECKLIST.md
+!DISTRIBUTION.md
+!PUBLISHING.md
+!MONETIZATION.md
 
 # PDF files (input files, not source code)
 *.pdf

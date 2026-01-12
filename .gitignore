@@ -1,0 +1,59 @@
+# Build artifacts
+build/
+*.o
+*.so
+*.dll
+*.exe
+*.a
+*.lib
+*.dylib
+
+# CMake
+CMakeCache.txt
+CMakeFiles/
+cmake_install.cmake
+Makefile
+*.cmake
+!CMakeLists.txt
+
+# IDE
+.vscode/
+.vs/
+*.swp
+*.swo
+*~
+.idea/
+
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+*.egg-info/
+dist/
+.eggs/
+
+# Compiled binaries
+mcp_server
+mcp_server.exe
+
+# Config files with secrets
+openai_api_key.txt
+.env
+*.key
+
+# Logs
+*.log
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Test outputs
+distribution/
+*.pdf
+test_output/

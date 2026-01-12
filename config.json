@@ -2,6 +2,46 @@
   "tcp_port": 5000,
   "http_port": 8080,
   "coap_port": 5683,
-  "rag_endpoint": "http://localhost:9000/rag",
-  "pdf_mcp_endpoint": "http://localhost:9001"
+  "services": {
+    "pdf": {
+      "url": "http://localhost:9001",
+      "enabled": true,
+      "timeout_ms": 300000,
+      "endpoints": [
+        "/pdf/upload",
+        "/pdf/url",
+        "/pdf/batch",
+        "/pdf/text-only"
+      ],
+      "description": "PDF processing MCP server - extracts text and images from PDFs"
+    },
+    "plane": {
+      "url": "http://localhost:9002",
+      "enabled": false,
+      "timeout_ms": 30000,
+      "endpoints": [
+        "/issues/list",
+        "/issues/create",
+        "/issues/update",
+        "/issues/get",
+        "/modules/list",
+        "/cycles/list"
+      ],
+      "description": "Plane project management MCP server - manages issues, epics, and sprints"
+    },
+    "bookstack": {
+      "url": "http://localhost:9003",
+      "enabled": false,
+      "timeout_ms": 30000,
+      "endpoints": [
+        "/pages/create",
+        "/pages/get",
+        "/pages/update",
+        "/pages/search",
+        "/books/list",
+        "/books/create"
+      ],
+      "description": "BookStack documentation MCP server - manages wikis and knowledge base"
+    }
+  }
 }

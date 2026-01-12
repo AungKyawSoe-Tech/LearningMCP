@@ -4,11 +4,10 @@ project(mcp_server)
 set(CMAKE_CXX_STANDARD 17)
 
 add_executable(mcp_server
-    src/main.cpp
-    src/config.cpp
-    src/tcp_server.cpp
-    src/http_server.cpp
-    src/coap_server.cpp
+    mcp_gateway/main.cpp
+    mcp_gateway/config.cpp
+    mcp_gateway/tcp_server.cpp
+    mcp_gateway/coap_server.cpp
 )
 
 # For JSON parsing (nlohmann/json)
@@ -25,4 +24,4 @@ target_link_libraries(mcp_server PRIVATE CURL::libcurl nlohmann_json::nlohmann_j
 
 enable_testing()
 add_test(NAME e2e_docker_test
-         COMMAND ${CMAKE_SOURCE_DIR}/tests/e2e_docker_test.sh $<TARGET_FILE:mcp_server>)
+         COMMAND ${CMAKE_SOURCE_DIR}/mcp_gateway/tests/e2e_docker_test.sh $<TARGET_FILE:mcp_server>)

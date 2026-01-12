@@ -6,12 +6,15 @@ A Model Context Protocol (MCP) server that processes PDF files and automatically
 
 - **Automatic Markdown Conversion**: PDFs are automatically saved as Markdown files
 - **Smart Filename Generation**: Uses PDF title from metadata (e.g., "C++ Refresher Course.pdf" → "C++ Refresher Course.md")
+- **OCR Support**: Automatic OCR for scanned PDFs with no extractable text
+- **Batch Processing**: Process multiple PDFs in a single request
 - **PDF Upload**: Upload PDF files directly for processing
 - **URL-based Processing**: Provide a URL to a PDF for remote processing
 - **Text Extraction**: Extract all text content from PDFs, organized by page
 - **Image Extraction**: Optional image extraction and base64 encoding
 - **Metadata Extraction**: Extract PDF metadata (author, title, creation date, etc.)
 - **MCP Protocol Integration**: Works seamlessly with GitHub Copilot via Model Context Protocol
+- **Large File Support**: 5-minute timeout for processing large PDFs (1000+ pages)
 
 ## Endpoints
 
@@ -24,6 +27,7 @@ Upload a PDF file for processing.
 **Parameters:**
 - `file`: PDF file (multipart/form-data)
 - `extract_images`: Boolean (optional, default: true)
+- `use_ocr`: Boolean (optional, default: false) - Force OCR or auto-detect scanned PDFs
 
 **Response:**
 ```json
@@ -42,7 +46,8 @@ Upload a PDF file for processing.
   "metadata": {
     "Author": "John Doe",
     "Title": "Document Title"
-  }
+  },
+  "ocr_used": false
 }
 ```
 
@@ -53,11 +58,45 @@ Fetch and process a PDF from a URL.
 ```json
 {
   "url": "https://example.com/document.pdf",
-  "extract_images": true
+  "extract_images": true,
+  "use_ocr": false
 }
 ```
 
 **Response:** Same as `/pdf/upload`
+
+### `POST /pdf/batch`
+Process multiple PDFs from URLs in batch.
+
+**Request Body:**
+```json
+{
+  "urls": [
+    "https://example.com/doc1.pdf",
+    "https://example.com/doc2.pdf"
+  ],
+  "extract_images": false,
+  "use_ocr": false
+}
+```
+
+**Response:**
+```json
+{
+  "results": [
+    {
+      "url": "https://example.com/doc1.pdf",
+      "status": "success",
+      "text": "...",
+      "pages": 10,
+      "ocr_used": false
+    }
+  ],
+  "total_processed": 2,
+  "total_pages": 25,
+  "errors": []
+}
+```
 
 ### `POST /pdf/text-only`
 Upload a PDF and extract only text (faster, no images).
@@ -70,23 +109,30 @@ Upload a PDF and extract only text (faster, no images).
 {
   "text": "Extracted text content...",
   "pages": 10,
-  "metadata": {...}
+  "metadata": {...},
+  "ocr_used": false
 }
 ```
 
 ## Running Locally
 
-1. Install dependencies:
+1. **Install Python dependencies:**
    ```bash
    pip install -r requirements.txt
    ```
 
-2. Run the server:
+2. **Install Tesseract OCR (for scanned PDF support):**
+   - See [OCR_SETUP.md](OCR_SETUP.md) for detailed installation instructions
+   - Windows: Download from [UB-Mannheim/tesseract](https://github.com/UB-Mannheim/tesseract/wiki)
+   - Linux: `sudo apt-get install tesseract-ocr poppler-utils`
+   - macOS: `brew install tesseract poppler`
+
+3. **Run the server:**
    ```bash
    python app.py
    ```
 
-3. Server will be available at `http://localhost:9001`
+4. Server will be available at `http://localhost:9001`
 
 ## Running with Docker
 

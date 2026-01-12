@@ -3,8 +3,8 @@ requires = ["setuptools>=61.0", "wheel"]
 build-backend = "setuptools.build_meta"
 
 [project]
+version = "0.3.0"
 name = "pdf-mcp-server"
-version = "0.2.0"
 description = "MCP server for PDF processing with automatic Markdown conversion"
 readme = "README.md"
 authors = [

@@ -11,7 +11,7 @@ def read_file(filename):
 
 setup(
     name="pdf-mcp-server",
-    version="0.2.0",
+    version="0.3.0",
     author="Your Name",
     author_email="your.email@example.com",
     description="MCP server for PDF processing with automatic Markdown conversion",

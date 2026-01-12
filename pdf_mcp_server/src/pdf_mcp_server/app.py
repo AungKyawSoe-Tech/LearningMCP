@@ -1,7 +1,7 @@
 """
 PDF MCP Server
 A Model Context Protocol server for processing PDF files into text and images.
-Supports both file uploads and URL-based PDF fetching.
+Supports both file uploads and URL-based PDF fetching, with OCR for scanned PDFs.
 """
 from fastapi import FastAPI, File, UploadFile, HTTPException
 from fastapi.responses import JSONResponse
@@ -13,13 +13,22 @@ import base64
 import requests
 from PIL import Image
 import uvicorn
+import pytesseract
+from pdf2image import convert_from_bytes
 
-app = FastAPI(title="PDF MCP Server", version="0.1.0")
+app = FastAPI(title="PDF MCP Server", version="0.3.0")
 
 
 class PDFUrlRequest(BaseModel):
     url: HttpUrl
     extract_images: bool = True
+    use_ocr: bool = False
+
+
+class BatchPDFRequest(BaseModel):
+    urls: List[HttpUrl]
+    extract_images: bool = True
+    use_ocr: bool = False
 
 
 class PDFResponse(BaseModel):
@@ -27,23 +36,110 @@ class PDFResponse(BaseModel):
     pages: int
     images: List[Dict[str, str]] = []
     metadata: Optional[Dict] = None
+    ocr_used: bool = False
 
 
-def extract_pdf_content(pdf_bytes: bytes, extract_images: bool = True) -> PDFResponse:
+class BatchPDFResponse(BaseModel):
+    results: List[Dict[str, any]]
+    total_processed: int
+    total_pages: int
+    errors: List[Dict[str, str]] = []
+
+
+def extract_text_with_ocr(pdf_bytes: bytes) -> tuple[str, int]:
+    """
+    Extract text from a scanned PDF using OCR.
+    
+    Args:
+        pdf_bytes: PDF file as bytes
+        
+    Returns:
+        Tuple of (extracted text, number of pages)
+    """
+    print(f"[OCR] Converting PDF to images for OCR processing...")
+    
+    try:
+        # Convert PDF to images
+        images = convert_from_bytes(pdf_bytes, dpi=300)
+        text_content = []
+        
+        print(f"[OCR] Processing {len(images)} pages...")
+        
+        for page_num, image in enumerate(images, start=1):
+            if page_num % 5 == 0 or page_num == 1 or page_num == len(images):
+                print(f"[OCR] OCR processing page {page_num}/{len(images)}...")
+            
+            # Perform OCR on the image
+            page_text = pytesseract.image_to_string(image, lang='eng')
+            if page_text.strip():
+                text_content.append(f"--- Page {page_num} ---\n{page_text}\n")
+        
+        print(f"[OCR] OCR processing complete!")
+        return "\n".join(text_content), len(images)
+    
+    except Exception as e:
+        print(f"[OCR] Error during OCR: {str(e)}")
+        raise
+
+
+def detect_scanned_pdf(pdf_bytes: bytes) -> bool:
+    """
+    Detect if a PDF is scanned (has no extractable text).
+    
+    Args:
+        pdf_bytes: PDF file as bytes
+        
+    Returns:
+        True if PDF appears to be scanned (no text), False otherwise
+    """
+    try:
+        with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
+            # Check first few pages for text
+            pages_to_check = min(3, len(pdf.pages))
+            total_text = ""
+            
+            for page in pdf.pages[:pages_to_check]:
+                page_text = page.extract_text()
+                if page_text:
+                    total_text += page_text
+            
+            # If we found less than 50 characters in first 3 pages, likely scanned
+            return len(total_text.strip()) < 50
+    except:
+        return False
+
+
+def extract_pdf_content(pdf_bytes: bytes, extract_images: bool = True, use_ocr: bool = False) -> PDFResponse:
     """
     Extract text and images from a PDF file.
     
     Args:
         pdf_bytes: PDF file as bytes
         extract_images: Whether to extract and encode images
+        use_ocr: Force OCR usage, or auto-detect if needed
         
     Returns:
         PDFResponse with text, page count, images, and metadata
     """
     text_content = []
     images_data = []
+    ocr_used = False
     
     print(f"[PROGRESS] Opening PDF...")
+    
+    # Check if OCR is needed
+    if use_ocr or detect_scanned_pdf(pdf_bytes):
+        print(f"[PROGRESS] Scanned PDF detected or OCR requested. Using OCR...")
+        text, num_pages = extract_text_with_ocr(pdf_bytes)
+        ocr_used = True
+        
+        return PDFResponse(
+            text=text,
+            pages=num_pages,
+            images=[],
+            metadata={"ocr_processed": True},
+            ocr_used=True
+        )
     
     with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
         # Extract metadata
@@ -94,20 +190,22 @@ def extract_pdf_content(pdf_bytes: bytes, extract_images: bool = True) -> PDFRes
         text="\n".join(text_content),
         pages=num_pages,
         images=images_data,
-        metadata=metadata
+        metadata=metadata,
+        ocr_used=ocr_used
     )
 
 
 @app.get("/")
 async def root():
     """Health check endpoint."""
-    return {"status": "ok", "service": "PDF MCP Server", "version": "0.1.0"}
+    return {"status": "ok", "service": "PDF MCP Server", "version": "0.3.0"}
 
 
 @app.post("/pdf/upload", response_model=PDFResponse)
 async def upload_pdf(
     file: UploadFile = File(...),
-    extract_images: bool = True
+    extract_images: bool = True,
+    use_ocr: bool = False
 ):
     """
     Upload a PDF file and extract text and images.
@@ -115,6 +213,7 @@ async def upload_pdf(
     Args:
         file: PDF file to process
         extract_images: Whether to extract images (default: True)
+        use_ocr: Force OCR usage for scanned PDFs (default: False, auto-detect)
         
     Returns:
         Extracted text, page count, images, and metadata
@@ -127,7 +226,7 @@ async def upload_pdf(
         pdf_bytes = await file.read()
         
         # Process PDF
-        result = extract_pdf_content(pdf_bytes, extract_images)
+        result = extract_pdf_content(pdf_bytes, extract_images, use_ocr)
         
         return result
         
@@ -172,7 +271,7 @@ async def process_pdf_url(request: PDFUrlRequest):
             )
         
         # Process PDF
-        result = extract_pdf_content(content, request.extract_images)
+        result = extract_pdf_content(content, request.extract_images, request.use_ocr)
         
         return result
         
@@ -198,16 +297,84 @@ async def upload_pdf_text_only(file: UploadFile = File(...)):
     
     try:
         pdf_bytes = await file.read()
-        result = extract_pdf_content(pdf_bytes, extract_images=False)
+        result = extract_pdf_content(pdf_bytes, extract_images=False, use_ocr=False)
         
         return {
             "text": result.text,
             "pages": result.pages,
-            "metadata": result.metadata
+            "metadata": result.metadata,
+            "ocr_used": result.ocr_used
         }
         
     except Exception as e:
         raise HTTPException(status_code=500, detail=f"Error processing PDF: {str(e)}")
+
+
+@app.post("/pdf/batch", response_model=BatchPDFResponse)
+async def process_pdf_batch(request: BatchPDFRequest):
+    """
+    Process multiple PDFs from URLs in batch.
+    
+    Args:
+        request: BatchPDFRequest with list of URLs and options
+        
+    Returns:
+        BatchPDFResponse with results for each PDF
+    """
+    results = []
+    errors = []
+    total_pages = 0
+    
+    print(f"[BATCH] Processing {len(request.urls)} PDFs...")
+    
+    for idx, url in enumerate(request.urls, start=1):
+        try:
+            print(f"[BATCH] Processing PDF {idx}/{len(request.urls)}: {url}")
+            
+            # Fetch PDF
+            response = requests.get(str(url), timeout=120)
+            response.raise_for_status()
+            
+            # Process PDF
+            pdf_result = extract_pdf_content(
+                response.content, 
+                request.extract_images, 
+                request.use_ocr
+            )
+            
+            results.append({
+                "url": str(url),
+                "status": "success",
+                "text": pdf_result.text,
+                "pages": pdf_result.pages,
+                "images": pdf_result.images,
+                "metadata": pdf_result.metadata,
+                "ocr_used": pdf_result.ocr_used
+            })
+            
+            total_pages += pdf_result.pages
+            
+        except Exception as e:
+            error_msg = f"Failed to process {url}: {str(e)}"
+            print(f"[BATCH ERROR] {error_msg}")
+            errors.append({
+                "url": str(url),
+                "error": str(e)
+            })
+            results.append({
+                "url": str(url),
+                "status": "error",
+                "error": str(e)
+            })
+    
+    print(f"[BATCH] Batch processing complete. {len(results) - len(errors)}/{len(request.urls)} successful")
+    
+    return BatchPDFResponse(
+        results=results,
+        total_processed=len(results) - len(errors),
+        total_pages=total_pages,
+        errors=errors
+    )
 
 
 def main():

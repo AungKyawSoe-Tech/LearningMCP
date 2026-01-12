@@ -21,7 +21,7 @@ class MCPProtocolHandler:
         self.pdf_client = pdf_client
         self.server_info = {
             "name": "pdf-mcp-server",
-            "version": "0.1.0"
+            "version": "0.3.0"
         }
         self.capabilities = {
             "tools": {}
@@ -82,6 +82,11 @@ class MCPProtocolHandler:
                                 "type": "boolean",
                                 "description": "Whether to extract images (default: false for faster processing)",
                                 "default": False
+                            },
+                            "use_ocr": {
+                                "type": "boolean",
+                                "description": "Use OCR for scanned PDFs (default: false, auto-detects if needed)",
+                                "default": False
                             }
                         },
                         "required": ["url"]
@@ -101,9 +106,44 @@ class MCPProtocolHandler:
                                 "type": "boolean",
                                 "description": "Whether to extract images (default: false for faster processing)",
                                 "default": False
+                            },
+                            "use_ocr": {
+                                "type": "boolean",
+                                "description": "Use OCR for scanned PDFs (default: false, auto-detects if needed)",
+                                "default": False
                             }
                         },
                         "required": ["file_path"]
+                    }
+                },
+                {
+                    "name": "process_pdf_batch",
+                    "description": "Process multiple PDF files from URLs in batch. Returns combined results for all PDFs.",
+                    "inputSchema": {
+                        "type": "object",
+                        "properties": {
+                            "urls": {
+                                "type": "array",
+                                "items": {"type": "string"},
+                                "description": "List of URLs to PDF files"
+                            },
+                            "extract_images": {
+                                "type": "boolean",
+                                "description": "Whether to extract images (default: false for faster processing)",
+                                "default": False
+                            },
+                            "use_ocr": {
+                                "type": "boolean",
+                                "description": "Use OCR for scanned PDFs (default: false, auto-detects if needed)",
+                                "default": False
+                            },
+                            "save_individually": {
+                                "type": "boolean",
+                                "description": "Save each PDF as separate Markdown file (default: true)",
+                                "default": True
+                            }
+                        },
+                        "required": ["urls"]
                     }
                 },
                 {
@@ -140,11 +180,12 @@ class MCPProtocolHandler:
         if tool_name == "process_pdf_url":
             url = arguments.get("url")
             extract_images = arguments.get("extract_images", False)
+            use_ocr = arguments.get("use_ocr", False)
             
             if not url:
                 raise ValueError("Missing required argument: url")
             
-            result = self.pdf_client.process_pdf_url(url, extract_images)
+            result = self.pdf_client.process_pdf_url(url, extract_images, use_ocr)
             
             # Auto-save as Markdown using PDF title
             md_filename = self._generate_markdown_filename(result, url)
@@ -152,13 +193,14 @@ class MCPProtocolHandler:
             
             # Prepare content preview
             content_preview = result['text'][:500] + "..." if len(result['text']) > 500 else result['text']
+            ocr_notice = " (OCR used)" if result.get('ocr_used', False) else ""
             
             # Format for MCP response
             return {
                 "content": [
                     {
                         "type": "text",
-                        "text": f"✅ PDF processed and saved as Markdown\n\n"
+                        "text": f"✅ PDF processed and saved as Markdown{ocr_notice}\n\n"
                                f"**Source:** {url}\n"
                                f"**Saved as:** {md_filename}\n"
                                f"**Pages:** {result['pages']}\n"
@@ -171,11 +213,12 @@ class MCPProtocolHandler:
         elif tool_name == "process_pdf_file":
             file_path = arguments.get("file_path")
             extract_images = arguments.get("extract_images", False)
+            use_ocr = arguments.get("use_ocr", False)
             
             if not file_path:
                 raise ValueError("Missing required argument: file_path")
             
-            result = self.pdf_client.process_pdf_file(file_path, extract_images)
+            result = self.pdf_client.process_pdf_file(file_path, extract_images, use_ocr)
             
             # Auto-save as Markdown using PDF title
             md_filename = self._generate_markdown_filename(result, file_path)
@@ -183,17 +226,64 @@ class MCPProtocolHandler:
             
             # Prepare content preview
             content_preview = result['text'][:500] + "..." if len(result['text']) > 500 else result['text']
+            ocr_notice = " (OCR used)" if result.get('ocr_used', False) else ""
             
             return {
                 "content": [
                     {
                         "type": "text",
-                        "text": f"✅ PDF processed and saved as Markdown\n\n"
+                        "text": f"✅ PDF processed and saved as Markdown{ocr_notice}\n\n"
                                f"**Source:** {file_path}\n"
                                f"**Saved as:** {md_filename}\n"
                                f"**Pages:** {result['pages']}\n"
                                f"**Metadata:** {json.dumps(result.get('metadata', {}), indent=2)}\n\n"
                                f"**Content Preview:**\n{content_preview}"
+                    }
+                ]
+            }
+        
+        elif tool_name == "process_pdf_batch":
+            urls = arguments.get("urls", [])
+            extract_images = arguments.get("extract_images", False)
+            use_ocr = arguments.get("use_ocr", False)
+            save_individually = arguments.get("save_individually", True)
+            
+            if not urls:
+                raise ValueError("Missing required argument: urls")
+            
+            result = self.pdf_client.process_pdf_batch(urls, extract_images, use_ocr)
+            
+            # Save each PDF individually if requested
+            saved_files = []
+            if save_individually:
+                for pdf_result in result['results']:
+                    if pdf_result.get('status') == 'success':
+                        md_filename = self._generate_markdown_filename(pdf_result, pdf_result['url'])
+                        self._save_as_markdown(pdf_result, md_filename)
+                        saved_files.append(md_filename)
+            
+            # Prepare summary
+            summary_text = f"✅ Batch processing complete\n\n"
+            summary_text += f"**Total PDFs:** {len(urls)}\n"
+            summary_text += f"**Successful:** {result['total_processed']}\n"
+            summary_text += f"**Failed:** {len(result['errors'])}\n"
+            summary_text += f"**Total Pages:** {result['total_pages']}\n\n"
+            
+            if saved_files:
+                summary_text += f"**Saved Files:**\n"
+                for file in saved_files:
+                    summary_text += f"- {file}\n"
+            
+            if result['errors']:
+                summary_text += f"\n**Errors:**\n"
+                for error in result['errors']:
+                    summary_text += f"- {error['url']}: {error['error']}\n"
+            
+            return {
+                "content": [
+                    {
+                        "type": "text",
+                        "text": summary_text
                     }
                 ]
             }

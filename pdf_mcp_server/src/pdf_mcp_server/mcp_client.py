@@ -46,13 +46,14 @@ class PDFMCPClient:
         except requests.RequestException as e:
             raise ConnectionError(f"Cannot connect to PDF MCP server at {self.endpoint}: {str(e)}")
     
-    def process_pdf_url(self, url: str, extract_images: bool = True) -> Dict[str, Any]:
+    def process_pdf_url(self, url: str, extract_images: bool = True, use_ocr: bool = False) -> Dict[str, Any]:
         """
         Process a PDF from a URL.
         
         Args:
             url: URL to the PDF file
             extract_images: Whether to extract images from the PDF
+            use_ocr: Force OCR usage for scanned PDFs (auto-detects if False)
             
         Returns:
             Dictionary with:
@@ -60,6 +61,7 @@ class PDFMCPClient:
                 - pages: Number of pages
                 - images: List of extracted images (if extract_images=True)
                 - metadata: PDF metadata
+                - ocr_used: Whether OCR was used
                 
         Raises:
             ValueError: If URL is invalid or not a PDF
@@ -68,7 +70,7 @@ class PDFMCPClient:
         try:
             response = requests.post(
                 f"{self.endpoint}/pdf/url",
-                json={"url": url, "extract_images": extract_images},
+                json={"url": url, "extract_images": extract_images, "use_ocr": use_ocr},
                 timeout=self.timeout
             )
             response.raise_for_status()
@@ -80,13 +82,14 @@ class PDFMCPClient:
         except requests.RequestException as e:
             raise ConnectionError(f"Failed to process PDF from URL: {str(e)}")
     
-    def process_pdf_file(self, file_path: str, extract_images: bool = True) -> Dict[str, Any]:
+    def process_pdf_file(self, file_path: str, extract_images: bool = True, use_ocr: bool = False) -> Dict[str, Any]:
         """
         Upload and process a local PDF file.
         
         Args:
             file_path: Path to the PDF file
             extract_images: Whether to extract images from the PDF
+            use_ocr: Force OCR usage for scanned PDFs (auto-detects if False)
             
         Returns:
             Dictionary with extracted content (same as process_pdf_url)
@@ -99,7 +102,10 @@ class PDFMCPClient:
         try:
             with open(file_path, 'rb') as f:
                 files = {'file': (file_path, f, 'application/pdf')}
-                data = {'extract_images': str(extract_images).lower()}
+                data = {
+                    'extract_images': str(extract_images).lower(),
+                    'use_ocr': str(use_ocr).lower()
+                }
                 
                 response = requests.post(
                     f"{self.endpoint}/pdf/upload",
@@ -117,6 +123,48 @@ class PDFMCPClient:
             raise
         except requests.RequestException as e:
             raise ConnectionError(f"Failed to upload PDF: {str(e)}")
+    
+    def process_pdf_batch(self, urls: List[str], extract_images: bool = True, use_ocr: bool = False) -> Dict[str, Any]:
+        """
+        Process multiple PDFs from URLs in batch.
+        
+        Args:
+            urls: List of URLs to PDF files
+            extract_images: Whether to extract images from the PDFs
+            use_ocr: Force OCR usage for scanned PDFs (auto-detects if False)
+            
+        Returns:
+            Dictionary with:
+                - results: List of results for each PDF
+                - total_processed: Number of successfully processed PDFs
+                - total_pages: Total pages across all PDFs
+                - errors: List of errors for failed PDFs
+                
+        Raises:
+            ValueError: If urls list is empty
+            ConnectionError: If server is not reachable
+        """
+        if not urls:
+            raise ValueError("URLs list cannot be empty")
+        
+        try:
+            response = requests.post(
+                f"{self.endpoint}/pdf/batch",
+                json={
+                    "urls": urls,
+                    "extract_images": extract_images,
+                    "use_ocr": use_ocr
+                },
+                timeout=self.timeout * len(urls)  # Scale timeout with number of PDFs
+            )
+            response.raise_for_status()
+            return response.json()
+        except requests.HTTPError as e:
+            if e.response.status_code == 400:
+                raise ValueError(f"Invalid batch request: {e.response.text}")
+            raise
+        except requests.RequestException as e:
+            raise ConnectionError(f"Failed to process PDF batch: {str(e)}")
     
     def process_pdf_text_only(self, file_path: str) -> Dict[str, Any]:
         """

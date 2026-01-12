@@ -176,6 +176,59 @@ python test_server.py
 
 ---
 
+### ✅ Phase 2: OCR & Batch Processing (Completed - January 12, 2026)
+
+**Version 0.3.0 Features:**
+
+**OCR for Scanned PDFs:**
+- Automatic detection of scanned PDFs (no extractable text)
+- Tesseract OCR integration for text extraction from images
+- Force OCR mode for low-quality text layers
+- Works with URLs and local files
+- 300 DPI processing for quality/speed balance
+
+**Batch Processing:**
+- Process multiple PDFs in single request
+- Individual error handling per PDF
+- Combined statistics and results
+- Auto-saves each PDF as Markdown
+- Scaled timeout for large batches
+
+**Files Updated:**
+- `src/pdf_mcp_server/app.py` - Added OCR functions and /pdf/batch endpoint
+- `src/pdf_mcp_server/mcp_server.py` - Added OCR and batch tools (4 total tools now)
+- `src/pdf_mcp_server/mcp_client.py` - OCR and batch methods
+- `requirements.txt` - Added pytesseract, pdf2image
+
+**New Documentation:**
+- `OCR_SETUP.md` - Complete Tesseract installation guide
+- `NEW_FEATURES.md` - Feature summary and usage examples
+- `GLOBAL_SETUP.md` - How to use from any VS Code workspace
+
+**MCP Tools Available:**
+1. `process_pdf_url` - Process from URL (with OCR support)
+2. `process_pdf_file` - Process local file (with OCR support)
+3. `process_pdf_batch` - Process multiple PDFs at once
+4. `convert_pdf_to_markdown` - Save as Markdown
+
+**Global Access:**
+Multiple deployment options for using from any workspace:
+- Python package installation (`pip install -e .`)
+- Docker container (always-running background service)
+- Windows Service (NSSM for production)
+- Startup scripts (auto-start on login)
+- VS Code User Settings (global configuration)
+
+See `GLOBAL_SETUP.md` for detailed instructions.
+
+**Next steps:**
+- Install Tesseract OCR for full OCR testing
+- Build the main MCP Gateway/Router
+- Implement JIRA and GitHub handlers
+- Add agent coordination capabilities
+
+---
+
 ## Architecture & Distribution Model (Discussion - January 11, 2026)
 
 ### Components

@@ -17,7 +17,7 @@
     },
     "plane": {
       "url": "http://localhost:9002",
-      "enabled": false,
+      "enabled": true,
       "timeout_ms": 30000,
       "endpoints": [
         "/issues/list",
@@ -31,7 +31,7 @@
     },
     "bookstack": {
       "url": "http://localhost:9003",
-      "enabled": false,
+      "enabled": true,
       "timeout_ms": 30000,
       "endpoints": [
         "/pages/create",

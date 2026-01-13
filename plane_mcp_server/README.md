@@ -2,6 +2,15 @@
 
 FastAPI-based MCP server for Plane project management platform integration.
 
+## Prerequisites
+
+**You need access to a Plane instance:**
+- ✅ **Existing Plane installation** (your company/team's instance)
+- ✅ **Plane Cloud** (https://plane.so - hosted service)
+- ✅ **Local Docker** (for testing - see docker-compose.yml)
+
+**You do NOT need Plane installed locally** - this MCP server just needs API access to any Plane instance.
+
 ## Features
 
 - ✅ List issues with filtering (state, priority, assignee)

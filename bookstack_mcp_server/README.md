@@ -2,6 +2,15 @@
 
 FastAPI-based MCP server for BookStack documentation platform integration.
 
+## Prerequisites
+
+**You need access to a BookStack instance:**
+- ✅ **Existing BookStack installation** (your company/team's wiki)
+- ✅ **Cloud-hosted BookStack** (various hosting providers)
+- ✅ **Local Docker** (for testing - see docker-compose.yml)
+
+**You do NOT need BookStack installed locally** - this MCP server just needs API access to any BookStack instance.
+
 ## Features
 
 - ✅ Create, read, update, delete pages

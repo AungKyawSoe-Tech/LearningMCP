@@ -14,12 +14,23 @@
 - Ran TimesFM test script with valid data (simulated forecast)
 - Technical debt and process documentation started (TECHDEBT.md, wikis)
 
+
 ## Next Steps
-- Integrate TimesFM into an MCP server (API endpoint for forecasting)
-- Build/extend Market Data MCP for robust, multi-provider data access
-- Design and scaffold GUI app for stock tracking, charting, and mock trading
-- Implement LLM/SLM manager for AI trading and educational features
-- Continue documenting architecture, APIs, and process in wikis and markdown
+1. Integrate TimesFM into an MCP server (API endpoint for forecasting)
+	- Build or update tfm_integration/server.py to expose a /forecast endpoint
+	- Load TimesFM model and return predictions for given price series
+2. Build/extend Market Data MCP for robust, multi-provider data access
+	- Add endpoints for historical and real-time prices
+	- Implement data validation and fallback logic
+3. Design and scaffold GUI app for stock tracking, charting, and mock trading
+	- Choose framework (PyQt, Electron, or web-based)
+	- Start with basic features, expand iteratively
+4. Implement LLM/SLM manager for AI trading and educational features
+	- Design interaction with local/cloud LLMs
+5. Continue documenting architecture, APIs, and process in wikis and markdown
+
+**Immediate Focus:**
+- Start with TimesFM MCP server integration (step 1 above)
 
 ## Discussed (Not Yet Planned)
 - Full agentic workflow for project management and ticketing

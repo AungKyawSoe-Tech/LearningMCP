@@ -1,0 +1,35 @@
+@startuml MCP_Architecture_v4
+skinparam rectangle {
+  BackgroundColor<<GUI>> #dae8fc
+  BackgroundColor<<MarketData>> #d5e8d4
+  BackgroundColor<<TimesFM>> #fff2cc
+  BackgroundColor<<LLMManager>> #f8cecc
+  BackgroundColor<<BookStack>> #e1d5e7
+  BackgroundColor<<LLMProvider>> #f5f5f5
+  BackgroundColor<<UserActions>> #ffffff
+}
+
+rectangle "User GUI (PyQt5)" <<GUI>> as GUI
+rectangle "User Actions" <<UserActions>> as Actions
+rectangle "Market Data MCP\n(FastAPI)" <<MarketData>> as MarketData
+rectangle "TimesFM MCP\n(FastAPI)" <<TimesFM>> as TimesFM
+rectangle "LLM/SLM Manager MCP\n(FastAPI)" <<LLMManager>> as LLMManager
+rectangle "BookStack MCP\n(FastAPI)" <<BookStack>> as BookStack
+rectangle "OpenAI / Ollama / Local LLM" <<LLMProvider>> as LLMProvider
+
+GUI -down-> Actions : initiates
+Actions -down-> MarketData : /prices, /realtime
+Actions -down-> TimesFM : /forecast
+Actions -down-> LLMManager : /llm_query
+Actions -down-> BookStack : /pages, /books, /chapters
+LLMManager -right-> LLMProvider : API calls
+
+note left of Actions
+User Actions:
+- Request Forecast
+- Query Market Data
+- Run LLM/SLM Analysis
+- Read/Write Docs
+- Export/Import Docs
+end note
+@enduml

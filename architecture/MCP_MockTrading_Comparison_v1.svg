@@ -1,0 +1,59 @@
+<?xml version="1.0" encoding="UTF-8" standalone="no"?>
+<svg width="1200" height="900" xmlns="http://www.w3.org/2000/svg">
+  <!-- MCP Mock Trading Comparison v1 (2026-01-18) - Detailed Workflow -->
+  <rect x="100" y="60" width="220" height="80" fill="#dae8fc" stroke="#6c8ebf"/>
+  <text x="210" y="110" font-size="20" text-anchor="middle" fill="#000">User GUI</text>
+  <rect x="100" y="180" width="220" height="60" fill="#fff" stroke="#000"/>
+  <text x="210" y="210" font-size="16" text-anchor="middle" fill="#000">Select Agent(s)</text>
+  <rect x="100" y="260" width="220" height="60" fill="#fff" stroke="#000"/>
+  <text x="210" y="290" font-size="16" text-anchor="middle" fill="#000">Input/Load Data</text>
+  <rect x="100" y="340" width="220" height="60" fill="#fff" stroke="#000"/>
+  <text x="210" y="370" font-size="16" text-anchor="middle" fill="#000">Start Mock Trading</text>
+  <rect x="400" y="200" width="220" height="60" fill="#fff2cc" stroke="#d6b656"/>
+  <text x="510" y="230" font-size="16" text-anchor="middle" fill="#000">TimesFM Agent</text>
+  <rect x="400" y="280" width="220" height="60" fill="#f8cecc" stroke="#b85450"/>
+  <text x="510" y="310" font-size="16" text-anchor="middle" fill="#000">RAG Agent</text>
+  <rect x="400" y="360" width="220" height="60" fill="#fff9c4" stroke="#fbc02d"/>
+  <text x="510" y="390" font-size="16" text-anchor="middle" fill="#000">RL Agent (optional)</text>
+  <rect x="700" y="200" width="220" height="60" fill="#d5e8d4" stroke="#82b366"/>
+  <text x="810" y="230" font-size="16" text-anchor="middle" fill="#000">Market Data MCP</text>
+  <rect x="700" y="280" width="220" height="60" fill="#fff2cc" stroke="#d6b656"/>
+  <text x="810" y="310" font-size="16" text-anchor="middle" fill="#000">TimesFM MCP</text>
+  <rect x="700" y="360" width="220" height="60" fill="#f8cecc" stroke="#b85450"/>
+  <text x="810" y="390" font-size="16" text-anchor="middle" fill="#000">RAG MCP</text>
+  <rect x="100" y="440" width="220" height="60" fill="#f8bbd0" stroke="#ad1457" stroke-width="2"/>
+  <text x="210" y="470" font-size="15" text-anchor="middle" fill="#ad1457">Trade Execution</text>
+  <rect x="100" y="520" width="220" height="60" fill="#e1d5e7" stroke="#9673a6"/>
+  <text x="210" y="550" font-size="15" text-anchor="middle" fill="#9673a6">Collect Results</text>
+  <rect x="100" y="600" width="220" height="60" fill="#b3e5fc" stroke="#0288d1"/>
+  <text x="210" y="630" font-size="15" text-anchor="middle" fill="#0288d1">Compare Metrics</text>
+  <rect x="100" y="680" width="220" height="60" fill="#c8e6c9" stroke="#43a047"/>
+  <text x="210" y="710" font-size="15" text-anchor="middle" fill="#43a047">Visualize &amp; Export</text>
+  <!-- Workflow arrows -->
+  <line x1="210" y1="140" x2="210" y2="180" stroke="#000" marker-end="url(#arrow)"/>
+  <line x1="210" y1="240" x2="210" y2="260" stroke="#000" marker-end="url(#arrow)"/>
+  <line x1="210" y1="320" x2="210" y2="340" stroke="#000" marker-end="url(#arrow)"/>
+  <line x1="210" y1="400" x2="210" y2="440" stroke="#000" marker-end="url(#arrow)"/>
+  <line x1="210" y1="500" x2="210" y2="520" stroke="#000" marker-end="url(#arrow)"/>
+  <line x1="210" y1="580" x2="210" y2="600" stroke="#000" marker-end="url(#arrow)"/>
+  <line x1="210" y1="660" x2="210" y2="680" stroke="#000" marker-end="url(#arrow)"/>
+  <!-- Parallel agent flows -->
+  <line x1="320" y1="210" x2="400" y2="230" stroke="#d6b656" marker-end="url(#arrow)"/>
+  <line x1="320" y1="290" x2="400" y2="310" stroke="#b85450" marker-end="url(#arrow)"/>
+  <line x1="320" y1="370" x2="400" y2="390" stroke="#fbc02d" marker-end="url(#arrow)"/>
+  <!-- Data to MCPs -->
+  <line x1="620" y1="230" x2="700" y2="230" stroke="#82b366" marker-end="url(#arrow)"/>
+  <line x1="620" y1="310" x2="700" y2="310" stroke="#d6b656" marker-end="url(#arrow)"/>
+  <line x1="620" y1="390" x2="700" y2="390" stroke="#b85450" marker-end="url(#arrow)"/>
+  <!-- Arrow marker -->
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 L2,5 z" fill="#000" />
+    </marker>
+  </defs>
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="10" refY="5" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L10,5 L0,10 L2,5 z" fill="#000" />
+    </marker>
+  </defs>
+</svg>

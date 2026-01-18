@@ -1,0 +1,102 @@
+name: Build and Run
+
+on:
+  push:
+    branches: [ main ]
+  pull_request:
+    branches: [ main ]
+  workflow_dispatch: {}
+
+jobs:
+  build:
+    runs-on: ubuntu-latest
+
+    steps:
+      - name: Checkout source
+        uses: actions/checkout@v4
+
+      - name: Install build tools and dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y build-essential cmake libcurl4-openssl-dev wget python3 python3-pip docker-compose docker.io
+
+      - name: Fetch cpp-httplib header
+        run: |
+          mkdir -p src
+          wget -q https://raw.githubusercontent.com/yhirose/cpp-httplib/master/httplib.h -O src/httplib.h || true
+
+      - name: Configure CMake
+        run: |
+          mkdir -p build
+          cd build
+          cmake .. -DCMAKE_BUILD_TYPE=Release
+
+      - name: Build
+        run: |
+          cd build
+          cmake --build . --config Release -- -j$(nproc)
+
+      - name: Make test scripts executable
+        run: |
+          chmod +x tests/e2e_docker_test.sh || true
+          chmod +x rag_server/run.sh || true
+
+      - name: Install Python requirements for RAG server
+        run: |
+          if [ -f rag_server/requirements.txt ]; then
+            python3 -m pip install --upgrade pip
+            python3 -m pip install -r rag_server/requirements.txt
+          else
+            echo "No rag_server/requirements.txt found, skipping"
+          fi
+
+      - name: Run E2E Docker-based test
+        id: run_e2e
+        run: |
+          set -o pipefail
+          mkdir -p tests
+          ./tests/e2e_docker_test.sh ./build/mcp_server 2>&1 | tee tests/test_results.txt
+          e2e_exit=${PIPESTATUS[0]:-0}
+          echo "E2E_EXIT=$e2e_exit" >> tests/test_results.txt
+          if [ "$e2e_exit" -ne 0 ]; then
+            echo "E2E test failed"
+            exit $e2e_exit
+          fi
+
+      - name: Run ctest (if any)
+        run: |
+          if [ -d build ]; then
+            cd build
+            ctest --output-on-failure | tee ../tests/ctest_results.txt || true
+          else
+            echo "No build directory found for running tests"
+          fi
+
+      - name: Commit test results
+        if: always()
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "github-actions[bot]@users.noreply.github.com"
+          git add tests/test_results.txt tests/ctest_results.txt || true
+          if git diff --staged --quiet; then
+            echo "No test results to commit"
+          else
+            git commit -m "chore(tests): add CI test results" || true
+            git push origin HEAD:${{ github.ref_name }} || true
+          fi
+
+      - name: Install Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: '20'
+
+      - name: Build VS Code extension (if present)
+        run: |
+          if [ -d "mcp-vscode-extension" ]; then
+            cd mcp-vscode-extension
+            npm ci
+            npm run compile
+            cd ..
+          else
+            echo "No VS Code extension directory found, skipping npm build"
+          fi

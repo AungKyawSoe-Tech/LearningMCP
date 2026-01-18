@@ -1,0 +1,48 @@
+version: '3.8'
+
+services:
+  mcp-gateway-stack:
+    build:
+      context: ..
+      dockerfile: product_deployment/Dockerfile
+    container_name: mcp-gateway-stack
+    ports:
+      - "8080:8080"   # Gateway HTTP
+      - "9001:9001"   # PDF MCP
+      - "9002:9002"   # Plane MCP
+      - "9003:9003"   # BookStack MCP
+      - "5000:5000"   # Gateway TCP (optional)
+      - "5683:5683"   # Gateway CoAP (optional)
+    environment:
+      # PDF MCP Config
+      - PORT_PDF=9001
+      
+      # Plane MCP Config
+      - PORT_PLANE=9002
+      - PLANE_API_URL=${PLANE_API_URL:-http://localhost:3000/api}
+      - PLANE_API_KEY=${PLANE_API_KEY:-}
+      
+      # BookStack MCP Config
+      - PORT_BOOKSTACK=9003
+      - BOOKSTACK_URL=${BOOKSTACK_URL:-http://localhost:6875}
+      - BOOKSTACK_TOKEN_ID=${BOOKSTACK_TOKEN_ID:-}
+      - BOOKSTACK_TOKEN_SECRET=${BOOKSTACK_TOKEN_SECRET:-}
+    volumes:
+      # Mount config for easy updates without rebuild
+      - ./config.json:/app/config.json:ro
+      # Mount for PDF uploads (optional)
+      - mcp-uploads:/app/uploads
+    restart: unless-stopped
+    healthcheck:
+      test: ["CMD", "curl", "-f", "http://localhost:8080/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 40s
+
+volumes:
+  mcp-uploads:
+
+networks:
+  default:
+    name: mcp-gateway-network

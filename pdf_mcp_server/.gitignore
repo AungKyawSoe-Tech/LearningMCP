@@ -1,0 +1,46 @@
+# Python
+__pycache__/
+*.py[cod]
+*$py.class
+*.so
+.Python
+venv/
+env/
+ENV/
+*.egg-info/
+dist/
+build/
+.eggs/
+
+# IDE
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Generated Markdown files (keep docs)
+*.md
+!README.md
+!INSTALL.md
+!PROJECT_SUMMARY.md
+!DEPLOYMENT.md
+!GIT_CHECKLIST.md
+!DISTRIBUTION.md
+!PUBLISHING.md
+!MONETIZATION.md
+
+# PDF files (input files, not source code)
+*.pdf
+
+# Logs
+*.log
+
+# Test outputs
+test_output.*
+dummy.*
+read_*.py

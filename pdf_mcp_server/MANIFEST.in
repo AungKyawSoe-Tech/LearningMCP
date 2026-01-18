@@ -1,0 +1,8 @@
+include README.md
+include LICENSE
+include requirements.txt
+include INSTALL.md
+include DEPLOYMENT.md
+include DISTRIBUTION.md
+recursive-include src/pdf_mcp_server *.json
+recursive-include tests *.py

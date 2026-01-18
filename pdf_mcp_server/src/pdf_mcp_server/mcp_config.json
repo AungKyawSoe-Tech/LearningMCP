@@ -1,0 +1,13 @@
+{
+  "mcpServers": {
+    "pdf-processor": {
+      "command": "python",
+      "args": [
+        "c:\\CoPilot_Cli\\LearningMCP\\pdf_mcp_server\\mcp_server.py"
+      ],
+      "env": {
+        "PYTHONPATH": "c:\\CoPilot_Cli\\LearningMCP\\pdf_mcp_server"
+      }
+    }
+  }
+}

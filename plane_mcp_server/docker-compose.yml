@@ -1,0 +1,62 @@
+version: '3.8'
+
+services:
+  # PostgreSQL Database
+  plane-db:
+    image: postgres:15-alpine
+    container_name: plane-db
+    environment:
+      POSTGRES_USER: plane
+      POSTGRES_PASSWORD: plane
+      POSTGRES_DB: plane
+    volumes:
+      - plane-db-data:/var/lib/postgresql/data
+    ports:
+      - "5432:5432"
+    restart: unless-stopped
+
+  # Redis Cache
+  plane-redis:
+    image: redis:7-alpine
+    container_name: plane-redis
+    restart: unless-stopped
+
+  # Plane Web App
+  plane-web:
+    image: makeplane/plane-frontend:latest
+    container_name: plane-web
+    environment:
+      NEXT_PUBLIC_API_BASE_URL: http://localhost:3000
+    ports:
+      - "3001:3000"
+    depends_on:
+      - plane-api
+    restart: unless-stopped
+
+  # Plane API
+  plane-api:
+    image: makeplane/plane-backend:latest
+    container_name: plane-api
+    environment:
+      DEBUG: 0
+      DJANGO_SETTINGS_MODULE: plane.settings.production
+      DATABASE_URL: postgresql://plane:plane@plane-db:5432/plane
+      REDIS_URL: redis://plane-redis:6379/
+      SECRET_KEY: your-secret-key-change-in-production
+      ENABLE_SIGNUP: 1
+    ports:
+      - "3000:8000"
+    depends_on:
+      - plane-db
+      - plane-redis
+    restart: unless-stopped
+    command: >
+      sh -c "python manage.py migrate &&
+             python manage.py runserver 0.0.0.0:8000"
+
+volumes:
+  plane-db-data:
+
+networks:
+  default:
+    name: plane-network

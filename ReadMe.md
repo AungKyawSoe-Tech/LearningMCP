@@ -14,6 +14,55 @@ Quick highlights
 - OpenAI API key (if used) is read from `openai_api_key.txt` in repo root (do NOT commit secrets)
 
 Example config.json
+# What is MCP (Model Context Protocol)
+
+"MCP stands for Model Context Protocol, an open standard introduced by Anthropic in November 2024.
+
+Its purpose is to improve how AI models interact with external systems, not by modifying the models themselves, but by providing them structured, secure access to real-world data, tools, and services.
+
+An MCP server is a standalone service that exposes specific capabilities such as reading files, querying databases, invoking APIs, or offering reusable prompts, in a standardized format that AI models can understand.
+
+Rather than building custom integrations for every individual data source or tool, developers can implement MCP servers that conform to a shared protocol.
+
+This eliminates the need for repetitive boilerplate and reduces complexity in AI applications." [Reference: https://itsfoss.com/mcp-servers/]
+
+See USB-C example of how MCP servers work from Norash Sarkal's blog
+
+[Reference: https://norahsakal.com/blog/mcp-vs-api-model-context-protocol-explained/]
+
+See image below from Norah Sakal's Blog:
+
+<img src="USB-C-Example-MCP-Servers.png" alt="USB-C-Example-MCP-Servers image">
+
+## MCP Server Template
+
+A minimal C++ MCP (**Model Context Protocol**) server supporting:
+- Raw TCP socket (custom protocol)
+- HTTP (for browser/web clients, including LLM relay)
+- CoAP (UDP, for IoT/embedded)
+
+## LLM Integration
+
+The HTTP server exposes a `/llm` endpoint.  
+Send a POST request with a JSON body containing a `prompt` field.  
+The server will forward the prompt to OpenAI's GPT API and return the response.
+
+**Example:**
+```sh
+curl -X POST http://localhost:8080/llm -H "Content-Type: application/json" -d '{"prompt":"What is the capital of France?"}'
+```
+
+**Response:**
+```json
+{"response":"The capital of France is Paris."}
+```
+
+**Note:**  
+You must provide your OpenAI API key in a file named `openai_api_key.txt` in the project root.
+
+## Configuration
+
+Edit `config.json` to set ports:
 ```json
 {
   "tcp_port": 5000,
